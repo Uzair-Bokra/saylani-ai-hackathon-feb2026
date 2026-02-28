@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - AI Clinic Management</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Styles -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="auth-page">
+    <div class="auth-container animate-scale-in">
+        <div class="auth-header">
+            <div class="auth-logo">🏥</div>
+            <h1 class="auth-title">Welcome Back</h1>
+            <p class="auth-subtitle">Sign in to access your dashboard</p>
+        </div>
+
+        <form id="loginForm" class="auth-form">
+            <div id="loginError" class="form-message" style="display:none;"></div>
+            
+            <div class="form-group">
+                <label for="email" class="form-label">Email Address</label>
+                <input type="email" id="email" name="email" class="form-input" placeholder="you@example.com" required autocomplete="email">
+            </div>
+
+            <div class="form-group">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" id="password" name="password" class="form-input" placeholder="Enter your password" required autocomplete="current-password">
+            </div>
+
+            <div class="form-group" style="text-align: right;">
+                <a href="#" style="font-size: var(--text-sm);">Forgot Password?</a>
+            </div>
+
+            <button type="submit" id="loginBtn" class="btn btn-primary" style="width: 100%; padding: var(--space-4);">Sign In</button>
+        </form>
+
+        <div class="auth-divider">or</div>
+
+        <div class="auth-footer">
+            <p>Don't have an account? <a href="signup.html">Sign Up</a></p>
+            <p style="margin-top: var(--space-4);"><a href="index.html">← Back to Home</a></p>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script type="module">
+        import { initLoginForm } from './js/ui-auth-handlers.js';
+        import { initializeAuthGuards } from './js/router.js';
+        
+        // Initialize auth guards
+        initializeAuthGuards();
+        
+        // Initialize login form
+        const form = document.getElementById('loginForm');
+        const errorContainer = document.getElementById('loginError');
+        const submitButton = document.getElementById('loginBtn');
+        initLoginForm(form, errorContainer, submitButton);
+    </script>
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Firebase Debug Test</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        body { padding: 20px; font-family: sans-serif; }
+        .test-result { 
+            padding: 15px; 
+            margin: 10px 0; 
+            border-radius: 8px; 
+            border: 2px solid #e5e7eb;
+        }
+        .success { background: #d1fae5; border-color: #10b981; color: #065f46; }
+        .error { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+        .loading { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+        pre { background: #1f2937; color: #f3f4f6; padding: 15px; border-radius: 8px; overflow-x: auto; }
+        button { margin: 5px; padding: 10px 20px; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Firebase Connection Debug Test</h1>
+    
+    <div class="test-result loading" id="initTest">
+        <strong>Test 1: Firebase Initialization</strong>
+        <p>Running...</p>
+    </div>
+
+    <div class="test-result loading" id="authTest">
+        <strong>Test 2: Firebase Auth</strong>
+        <p>Running...</p>
+    </div>
+
+    <div class="test-result loading" id="firestoreTest">
+        <strong>Test 3: Firestore Connection</strong>
+        <p>Running...</p>
+    </div>
+
+    <div class="test-result loading" id="writeTest">
+        <strong>Test 4: Firestore Write Test</strong>
+        <p>Running...</p>
+    </div>
+
+    <div class="test-result loading" id="readTest">
+        <strong>Test 5: Firestore Read Test</strong>
+        <p>Running...</p>
+    </div>
+
+    <h2>Console Logs:</h2>
+    <pre id="logs"></pre>
+
+    <h2>Quick Test Signup:</h2>
+    <form id="testSignup" style="max-width: 400px;">
+        <div style="margin: 10px 0;">
+            <input type="email" id="testEmail" placeholder="Email" required 
+                   style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px;">
+        </div>
+        <div style="margin: 10px 0;">
+            <input type="password" id="testPassword" placeholder="Password (min 8 chars)" required 
+                   style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px;">
+        </div>
+        <div style="margin: 10px 0;">
+            <select id="testRole" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px;">
+                <option value="patient">Patient</option>
+                <option value="doctor">Doctor</option>
+                <option value="receptionist">Receptionist</option>
+                <option value="admin">Admin</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Test Signup</button>
+    </form>
+
+    <div id="signupResult" style="margin-top: 20px;"></div>
+
+    <script type="module">
+        import { auth, db } from './firebase.js';
+        import { createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/12.10.0/firebase-auth.js';
+        import { doc, setDoc, getDoc, collection, writeBatch, serverTimestamp } from 'https://www.gstatic.com/firebasejs/12.10.0/firebase-firestore.js';
+
+        const logs = document.getElementById('logs');
+        function log(message, data = null) {
+            const timestamp = new Date().toLocaleTimeString();
+            logs.textContent += `[${timestamp}] ${message}\n`;
+            if (data) {
+                logs.textContent += JSON.stringify(data, null, 2) + '\n';
+            }
+            logs.scrollTop = logs.scrollHeight;
+        }
+
+        function updateTest(id, status, message, error = null) {
+            const el = document.getElementById(id);
+            el.className = `test-result ${status}`;
+            let html = `<strong>${el.querySelector('strong').textContent}</strong><p>${message}</p>`;
+            if (error) {
+                html += `<pre>${error}</pre>`;
+            }
+            el.innerHTML = html;
+        }
+
+        // Test 1: Firebase Initialization
+        try {
+            log('Firebase initialized:', { auth: !!auth, db: !!db });
+            updateTest('initTest', 'success', 'Firebase initialized successfully!');
+        } catch (error) {
+            log('Firebase init error:', error);
+            updateTest('initTest', 'error', 'Failed to initialize Firebase', error.message);
+        }
+
+        // Test 2: Firebase Auth
+        try {
+            log('Auth service ready:', auth.constructor.name);
+            updateTest('authTest', 'success', 'Firebase Auth is ready!');
+        } catch (error) {
+            log('Auth error:', error);
+            updateTest('authTest', 'error', 'Auth service failed', error.message);
+        }
+
+        // Test 3: Firestore Connection
+        try {
+            log('Firestore service ready:', db.constructor.name);
+            updateTest('firestoreTest', 'success', 'Firestore connection established!');
+        } catch (error) {
+            log('Firestore error:', error);
+            updateTest('firestoreTest', 'error', 'Firestore connection failed', error.message);
+        }
+
+        // Test 4: Firestore Write Test
+        (async () => {
+            try {
+                const testDocRef = doc(collection(db, 'connectionTest'));
+                const testData = {
+                    timestamp: serverTimestamp(),
+                    test: true,
+                    message: 'If you see this, writes are working!'
+                };
+                
+                log('Attempting Firestore write...');
+                await setDoc(testDocRef, testData);
+                log('Firestore write successful!');
+                updateTest('writeTest', 'success', 'Firestore write test passed! Document created.');
+                
+                // Clean up test document
+                await setDoc(testDocRef, { deleted: serverTimestamp() });
+            } catch (error) {
+                log('Firestore write error:', error);
+                updateTest('writeTest', 'error', 
+                    'Firestore write failed - LIKELY SECURITY RULES ISSUE', 
+                    `${error.code}: ${error.message}`);
+            }
+        })();
+
+        // Test 5: Firestore Read Test
+        (async () => {
+            try {
+                log('Attempting Firestore read...');
+                // Try to read a non-existent document
+                const testDocRef = doc(db, 'connectionTest', 'readTest');
+                const docSnap = await getDoc(testDocRef);
+                log('Firestore read successful! Document exists:', docSnap.exists());
+                updateTest('readTest', 'success', 'Firestore read test passed!');
+            } catch (error) {
+                log('Firestore read error:', error);
+                updateTest('readTest', 'error', 
+                    'Firestore read failed - LIKELY SECURITY RULES ISSUE', 
+                    `${error.code}: ${error.message}`);
+            }
+        })();
+
+        // Test Signup Form
+        document.getElementById('testSignup').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const resultDiv = document.getElementById('signupResult');
+            const email = document.getElementById('testEmail').value;
+            const password = document.getElementById('testPassword').value;
+            const role = document.getElementById('testRole').value;
+
+            resultDiv.innerHTML = '<div class="test-result loading">Creating user...</div>';
+            log(`Starting signup test with email: ${email}, role: ${role}`);
+
+            try {
+                // Create auth user
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+                log('Auth user created:', { uid: user.uid, email: user.email });
+
+                // Try to write to Firestore
+                const userData = {
+                    uid: user.uid,
+                    email: email.toLowerCase().trim(),
+                    role: role,
+                    displayName: 'Test User',
+                    phone: null,
+                    photoURL: null,
+                    emailVerified: false,
+                    createdAt: serverTimestamp(),
+                    updatedAt: serverTimestamp(),
+                    lastLogin: serverTimestamp(),
+                    isActive: true,
+                    metadata: {
+                        signupIP: 'test',
+                        signupUserAgent: navigator.userAgent,
+                        testSignup: true
+                    }
+                };
+
+                log('Attempting to write user data to Firestore...');
+                await setDoc(doc(db, 'users', user.uid), userData);
+                log('User data written to Firestore successfully!');
+
+                resultDiv.innerHTML = `
+                    <div class="test-result success">
+                        <strong>✅ Signup Successful!</strong>
+                        <p>User created with UID: <code>${user.uid}</code></p>
+                        <p>Check Firestore → users collection → ${user.uid}</p>
+                        <p><a href="login.html">Go to Login</a></p>
+                    </div>
+                `;
+            } catch (error) {
+                log('Signup error:', error);
+                resultDiv.innerHTML = `
+                    <div class="test-result error">
+                        <strong>❌ Signup Failed</strong>
+                        <p><strong>Error Code:</strong> ${error.code}</p>
+                        <p><strong>Message:</strong> ${error.message}</p>
+                        ${error.code === 'permission-denied' ? `
+                            <p><strong>⚠️ LIKELY CAUSE:</strong> Firestore security rules are blocking writes.</p>
+                            <p><strong>Solution:</strong> Deploy the security rules from README.md</p>
+                        ` : ''}
+                    </div>
+                `;
+            }
+        });
+
+        log('All tests initialized. Check results above.');
+    </script>
+</body>
+</html>

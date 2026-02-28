@@ -1,0 +1,117 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+    
+    function getUserRole() {
+      let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return userDoc != null ? userDoc.role : null;
+    }
+    
+    function isAdmin() {
+      return getUserRole() == 'admin';
+    }
+    
+    function isDoctor() {
+      let role = getUserRole();
+      return role == 'doctor' || role == 'admin';
+    }
+    
+    function isReceptionist() {
+      let role = getUserRole();
+      return role == 'receptionist' || role == 'admin';
+    }
+
+    // ===========================================
+    // USERS COLLECTION
+    // ===========================================
+    match /users/{userId} {
+      // Allow read if authenticated (users can read own, staff can read all)
+      allow read: if isAuthenticated();
+      
+      // Allow create only if creating own profile
+      allow create: if isAuthenticated() && isOwner(userId);
+      
+      // Allow update if admin OR if owner (but owner can't change their own role)
+      allow update: if isAdmin() || (isOwner(userId) && request.resource.data.role == resource.data.role);
+      
+      // Allow delete only for admin
+      allow delete: if isAdmin();
+    }
+
+    // ===========================================
+    // AUDIT LOGS COLLECTION
+    // ===========================================
+    match /auditLogs/{logId} {
+      // Only admins can read audit logs
+      allow read: if isAuthenticated() && isAdmin();
+      
+      // Allow writes only from client (for logging)
+      allow create: if isAuthenticated();
+      
+      // No updates or deletes
+      allow update, delete: if false;
+    }
+
+    // ===========================================
+    // CONNECTION TEST COLLECTION (for debugging)
+    // ===========================================
+    match /connectionTest/{docId} {
+      allow read, write: if isAuthenticated();
+    }
+
+    // ===========================================
+    // PATIENTS COLLECTION
+    // ===========================================
+    match /patients/{patientId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (isAdmin() || isDoctor() || isReceptionist());
+      allow update, delete: if isAuthenticated() && (isAdmin() || isDoctor() || isReceptionist());
+    }
+
+    // ===========================================
+    // APPOINTMENTS COLLECTION
+    // ===========================================
+    match /appointments/{appointmentId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update, delete: if isAuthenticated() && (isAdmin() || isDoctor() || isReceptionist());
+    }
+
+    // ===========================================
+    // PRESCRIPTIONS COLLECTION
+    // ===========================================
+    match /prescriptions/{prescriptionId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (isAdmin() || isDoctor());
+      allow update: if false; // Prescriptions are immutable
+      allow delete: if isAdmin();
+    }
+
+    // ===========================================
+    // MEDICAL RECORDS COLLECTION
+    // ===========================================
+    match /medicalRecords/{recordId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (isAdmin() || isDoctor());
+      allow update, delete: if isAuthenticated() && (isAdmin() || isDoctor());
+    }
+
+    // ===========================================
+    // LAB REPORTS COLLECTION
+    // ===========================================
+    match /labReports/{reportId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (isAdmin() || isDoctor() || isReceptionist());
+      allow update, delete: if isAuthenticated() && (isAdmin() || isDoctor());
+    }
+  }
+}

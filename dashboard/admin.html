@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - AI Clinic Management</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Styles -->
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+    <div class="dashboard">
+        <!-- Sidebar -->
+        <aside class="dashboard-sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">🏥</div>
+                <span class="sidebar-title">AI Clinic</span>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="admin.html" class="nav-item active">
+                    <span>📊</span>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <span>👥</span>
+                    <span>Users</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <span>📋</span>
+                    <span>Patients</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <span>👨‍⚕️</span>
+                    <span>Doctors</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <span>📅</span>
+                    <span>Appointments</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <span>💊</span>
+                    <span>Prescriptions</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <span>📈</span>
+                    <span>Analytics</span>
+                </a>
+                <a href="#" class="nav-item">
+                    <span>⚙️</span>
+                    <span>Settings</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">A</div>
+                    <div class="user-details">
+                        <div class="user-name" id="userName">Loading...</div>
+                        <div class="user-role" id="userRole">Admin</div>
+                    </div>
+                </div>
+                <button id="logoutBtn" class="btn btn-outline" style="width: 100%;">
+                    <span>🚪</span> Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="dashboard-main">
+            <header class="dashboard-header">
+                <h1 class="dashboard-title">Admin Dashboard</h1>
+            </header>
+
+            <div class="dashboard-content">
+                <!-- Welcome Card -->
+                <div class="welcome-card animate-slide-up">
+                    <h1 id="welcomeMessage">Welcome, Admin</h1>
+                    <p>Manage your clinic operations and oversee all system activities</p>
+                </div>
+
+                <!-- Stats Grid -->
+                <div class="dashboard-grid">
+                    <div class="dashboard-card">
+                        <div class="card-header">
+                            <h3 class="card-title">Total Users</h3>
+                            <div class="card-icon">👥</div>
+                        </div>
+                        <div class="card-value">--</div>
+                        <div class="card-label">Active users</div>
+                    </div>
+
+                    <div class="dashboard-card">
+                        <div class="card-header">
+                            <h3 class="card-title">Total Patients</h3>
+                            <div class="card-icon">📋</div>
+                        </div>
+                        <div class="card-value">--</div>
+                        <div class="card-label">Registered patients</div>
+                    </div>
+
+                    <div class="dashboard-card">
+                        <div class="card-header">
+                            <h3 class="card-title">Total Doctors</h3>
+                            <div class="card-icon">👨‍⚕️</div>
+                        </div>
+                        <div class="card-value">--</div>
+                        <div class="card-label">Medical staff</div>
+                    </div>
+
+                    <div class="dashboard-card">
+                        <div class="card-header">
+                            <h3 class="card-title">Appointments Today</h3>
+                            <div class="card-icon">📅</div>
+                        </div>
+                        <div class="card-value">--</div>
+                        <div class="card-label">Scheduled</div>
+                    </div>
+
+                    <div class="dashboard-card">
+                        <div class="card-header">
+                            <h3 class="card-title">Prescriptions</h3>
+                            <div class="card-icon">💊</div>
+                        </div>
+                        <div class="card-value">--</div>
+                        <div class="card-label">This month</div>
+                    </div>
+
+                    <div class="dashboard-card">
+                        <div class="card-header">
+                            <h3 class="card-title">Revenue</h3>
+                            <div class="card-icon">💰</div>
+                        </div>
+                        <div class="card-value">--</div>
+                        <div class="card-label">This month</div>
+                    </div>
+                </div>
+
+                <!-- Admin Actions -->
+                <div class="dashboard-card" style="margin-top: var(--space-6);">
+                    <div class="card-header">
+                        <h3 class="card-title">Quick Actions</h3>
+                    </div>
+                    <div style="display: flex; gap: var(--space-3); flex-wrap: wrap;">
+                        <button class="btn btn-primary">Add User</button>
+                        <button class="btn btn-secondary">View Reports</button>
+                        <button class="btn btn-secondary">Manage Roles</button>
+                        <button class="btn btn-secondary">System Settings</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script type="module">
+        import { protectRoute } from '../js/router.js';
+        import { initLogoutButton } from '../js/ui-auth-handlers.js';
+        import { logOut } from '../js/auth-service.js';
+
+        // Protect this route - only admin access
+        (async () => {
+            const result = await protectRoute(['admin']);
+            
+            if (result.authorized) {
+                // Update UI with user info
+                const userName = document.getElementById('userName');
+                const userAvatar = document.getElementById('userAvatar');
+                const welcomeMessage = document.getElementById('welcomeMessage');
+                
+                if (result.user) {
+                    userName.textContent = result.user.displayName || result.user.email;
+                    userAvatar.textContent = (result.user.displayName || result.user.email || 'A')[0].toUpperCase();
+                    welcomeMessage.textContent = `Welcome, ${result.user.displayName || 'Admin'}`;
+                }
+            }
+        })();
+
+        // Initialize logout button
+        const logoutBtn = document.getElementById('logoutBtn');
+        initLogoutButton(logoutBtn);
+    </script>
+</body>
+</html>
